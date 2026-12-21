@@ -1,0 +1,6 @@
+local-repo.txt
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db

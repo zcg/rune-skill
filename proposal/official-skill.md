@@ -98,19 +98,13 @@ No `skills/rune/references/` copy: link to repo files directly (`../../docs/api-
 `../../examples/README.md`, ...). The community repo (`zcg/rune-skill`) stays the deep companion
 (examples catalog, rune-kit component guide, recipes, headless testing, platform/CLI details).
 
-## Decision 2 — README link to community skills: one clearly-labeled line
+## Decision 2 — README link to community skills: not requested
 
-Preferred: add **one** short line under `README.md` "Use it with your agent" (or in a small
-`docs/community.md` if the README should stay strictly in-repo), clearly marked unofficial and
-community-maintained, e.g.:
-
-> Community agent skill (unofficial, MIT): [`zcg/rune-skill`](https://github.com/zcg/rune-skill) —
-> source-first workflow, examples catalog, `rune-kit` and headless-testing references. The in-repo
-> skill, docs and examples remain canonical.
-
-The community repo is maintained outside the Rune repo, so it adds no maintenance burden; if it
-falls behind, removing one line is enough. If maintainers prefer no external links in `README.md`,
-put the same line in `docs/community.md` (or a pinned Discussion) and link it from the docs list.
+No README link is needed. `zcg/rune-skill` is offered **purely as a reference** for maintainers to
+write/adapt their own official in-repo skill (or to copy any useful checker/design from it, MIT).
+The Rune repo should not add an external community link for our sake; keep `README.md` in-repo only.
+If maintainers independently want to mention community resources later, that's their call, but this
+proposal doesn't ask for it.
 
 ## Summary of the split
 
@@ -120,4 +114,4 @@ put the same line in `docs/community.md` (or a pinned Discussion) and link it fr
 | `docs/api-index.md`, `docs/kit-api-index.md` | generated | Exact public API names (CI `--check`) |
 | `examples/README.md`, `examples/*`, `crates/rune-kit/examples/*` | Rune repo | Compiled behavior references (examples index CI-checked/generated) |
 | hand-written docs (`crates/rune/README.md`, `REACT.md`, ...) | Rune maintainers | Orientation only; checked by doc identifier guard (#11072) |
-| `zcg/rune-skill` (community) | community | Deep companion: examples catalog, rune-kit usage, recipes, headless testing, platform/CLI, source discovery for external projects |
+| `zcg/rune-skill` (community) | community | Reference only (MIT): examples catalog, rune-kit usage, recipes, headless testing, platform/CLI, source discovery for external projects — for maintainers to adapt into their own skill |

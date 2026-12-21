@@ -73,6 +73,13 @@ Throughout this skill, `<RUNE_ROOT>` is the resolved checkout root and repo-rela
    or a compiled example. If the index and source disagree, **source wins**; the index can be
    regenerated/checked with `python3 <RUNE_ROOT>/scripts/gen-api-index.py --check`.
    Invented methods are the #1 failure.
+   **Check the namespace, not just the identifier.** A grep hit for `BOUNCY` in `spring.rs` does
+   not make it a `motion::` token: `motion::*` (rune-motion `tokens.rs`) and `Spring::*`
+   (associated consts) are different namespaces. Resolve `pub mod` / `pub use .. as` for every
+   `module::NAME` path before writing it, and never extrapolate siblings from a `{A, ...}` list —
+   token modules are closed lists (see `references/core-api.md` "Theme tokens").
+   Preflight your own app code before the first (slow) cold build:
+   `python3 <skill>/scripts/check-api-names.py --app src/main.rs`.
 2. **Pin Rune to a `dev` revision** (or a local `path` while developing). `dev` is
    fast-forward-only and never rewritten. Every Rune dependency and `[patch.crates-io]` entry must
    use the same URL and same `rev`.
@@ -187,6 +194,8 @@ fn main() {
 `features = ["tooling"]`):
 
 ```sh
+# Before the first (slow) cold build: preflight token paths in your own code (no compile needed)
+python3 <skill>/scripts/check-api-names.py --app src/main.rs
 cargo run -- --snap target/app.png --scene on      # render a PNG, then LOOK at it
 cargo run -- --tree target/tree.json               # element/layout/a11y tree
 cargo run -- --script script.json --frames 24 --every 3 --strip target/strip.png
@@ -267,6 +276,13 @@ More (40+ app examples, all `rune-kit` examples, low-level probes, exact headles
     `cx.layout_size(key)` when only dimensions matter.
 13. **Web has no system font discovery.** Glyphs like `⌘`, `✕`, `▸`, `↻` render as tofu unless
     bundled in `AppSpec.fonts`; draw icons as vector `Shape`s or bundled SVG icons.
+14. **Token modules are closed lists; associated consts live on the type.** `motion::SNAPPY` exists, but
+    `BOUNCY` is not a `motion::` token — it is `Spring::BOUNCY` (`Spring::new(secs, bounce)` for custom).
+    `type_::{BODY, LABEL, SECTION, TITLE, MONO_CAPTION}`, `radius::{SM, MD, LG}`,
+    `space::{S1, S2, S3, S6}`; `motion::{INSTANT, SNAP, SETTLE, REFLOW, GLIDE, MORPH, POP, DRIFT,
+    CAMERA, LEAD}` (+ `*_EXIT` pairs and aliases `SNAPPY, QUICK, DEFAULT, CALM, SMOOTH, PLAYFUL,
+    SLOW`). Text has no `.size(px)` — use `.font(TextStyle::new(px, weight))`; `El::size(w, h)` is
+    a box size. Full table: `references/core-api.md` "Theme tokens".
 
 ## `rune-kit` in 10 lines
 

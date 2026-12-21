@@ -4,6 +4,7 @@
 Usage:
     python3 check-api-names.py [RUNE_ROOT]
     python3 check-api-names.py --print-root [RUNE_ROOT]
+    python3 check-api-names.py --app <file.rs> [RUNE_ROOT]   # preflight an app's token paths
 
 RUNE_ROOT resolution order (first existing match wins):
   1. CLI argument
@@ -17,6 +18,13 @@ Source of truth is the checkout's Rust source + docs/api-index.md (generated fro
 missing from the index are searched in source as `fn <name>`: found -> warning (stale index /
 macro-generated, verify in source); not found anywhere -> error. Referenced example paths are
 checked for existence when the examples directories are present.
+
+Module-qualified token paths (`tok::`, `motion::`, `radius::`, `type_::`, `space::`, `Spring::`) are
+checked against the defining source: `crates/rune-core/src/tok.rs` (closed token modules),
+`crates/rune-motion/src/tokens.rs` (`pub use tokens as motion`) and `crates/rune-motion/src/spring.rs`
+(associated consts on `Spring`). `--app <file.rs>` runs only this token check against an app source
+file, so a made-up path like `motion::BOUNCY` (it is `Spring::BOUNCY`) is caught before the slow
+first Rune build.
 """
 import os
 import re
@@ -96,10 +104,72 @@ def load_docs():
     docs = [SKILL_DIR / "SKILL.md"] + sorted((SKILL_DIR / "references").glob("*.md"))
     return [(doc, doc.read_text(encoding="utf-8").splitlines()) for doc in docs]
 
+
+# Module-qualified token paths: closed lists in source, not method names in docs/api-index.md.
+TOKEN_RE = re.compile(r"\b(tok|motion|radius|type_|space|Spring)::([A-Za-z_][A-Za-z0-9_]*)")
+PUB_NAMES_RE = re.compile(r"^pub (?:const|fn|mod|struct|enum|trait|type|union)\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
+
+def brace_block(text: str, header_re: str) -> str:
+    """Body of the first `header { ... }` block (brace-matched), or "" when absent."""
+    m = re.search(header_re + r"\s*\{", text)
+    if not m:
+        return ""
+    i, depth = m.end(), 1
+    while i < len(text) and depth:
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+        i += 1
+    return text[m.end():i - 1]
+
+def load_token_tables(root: Path) -> dict[str, set[str]]:
+    """Public names reachable through `tok::`, `motion::`, `radius::`, `type_::`, `space::`, `Spring::`."""
+    tables: dict[str, set[str]] = {}
+    tok_rs = root / "crates" / "rune-core" / "src" / "tok.rs"
+    if tok_rs.is_file():
+        text = tok_rs.read_text(encoding="utf-8", errors="replace")
+        tables["tok"] = set(PUB_NAMES_RE.findall(text))
+        for module in ("motion", "space", "radius", "type_"):
+            body = brace_block(text, r"\bpub mod\s+" + re.escape(module))
+            tables.setdefault(module, set()).update(PUB_NAMES_RE.findall(body))
+    tokens_rs = root / "crates" / "rune-motion" / "src" / "tokens.rs"
+    if tokens_rs.is_file():
+        text = tokens_rs.read_text(encoding="utf-8", errors="replace")
+        tables.setdefault("motion", set()).update(PUB_NAMES_RE.findall(text))
+    spring_rs = root / "crates" / "rune-motion" / "src" / "spring.rs"
+    if spring_rs.is_file():
+        text = spring_rs.read_text(encoding="utf-8", errors="replace")
+        body = brace_block(text, r"\bimpl\s+Spring\b")
+        tables["Spring"] = set(PUB_NAMES_RE.findall(body))
+    return tables
+
+def check_tokens(tables: dict[str, set[str]], text: str, label: str):
+    """(path, location) for every `module::NAME` whose module is known but NAME is not in it."""
+    bad = []
+    if not tables:
+        return bad
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for module, name in TOKEN_RE.findall(line):
+            if name.endswith("_") or name == "x":
+                continue
+            allowed = tables.get(module)
+            if allowed and name not in allowed:
+                bad.append((f"{module}::{name}", f"{label}:{lineno}"))
+    return bad
+
 def main() -> int:
-    args = [a for a in sys.argv[1:]]
-    print_root = "--print-root" in args
-    args = [a for a in args if a != "--print-root"]
+    raw = sys.argv[1:]
+    print_root = "--print-root" in raw
+    app_file = None
+    if "--app" in raw:
+        i = raw.index("--app")
+        if i + 1 < len(raw):
+            app_file = raw[i + 1]
+            del raw[i:i + 2]
+        else:
+            del raw[i:i + 1]
+    args = [a for a in raw if a != "--print-root"]
     cli_arg = args[0] if args else None
     root, kind = resolve_root(cli_arg)
     if root is None:
@@ -113,6 +183,25 @@ def main() -> int:
         return 2
     if print_root:
         print(root)
+        return 0
+    token_tables = load_token_tables(root)
+    if app_file is not None:
+        app_path = Path(app_file)
+        if not app_path.is_file():
+            print(f"app file not found: {app_path}", file=sys.stderr)
+            return 2
+        if not token_tables:
+            print("no token tables found in this source snapshot; token preflight skipped")
+            return 0
+        text = app_path.read_text(encoding="utf-8", errors="replace")
+        bad = check_tokens(token_tables, text, str(app_path))
+        checked = len(TOKEN_RE.findall(text))
+        for name, loc in bad:
+            print(f"MISSING TOKEN {name}  <- {loc}")
+        if bad:
+            print(f"token preflight: {len(bad)} bad of {checked} qualified token paths in {app_path}")
+            return 1
+        print(f"token preflight OK: {checked} qualified token paths in {app_path}")
         return 0
     index = root / "docs" / "api-index.md"
     known = set()
@@ -131,7 +220,10 @@ def main() -> int:
     ex_dir = re.compile(r"(?<![A-Za-z0-9_/-])examples/([A-Za-z0-9_-]+)")
     kit_ex = re.compile(r"crates/rune-kit/examples/([a-z0-9_]+\.rs)")
     rune_ex = re.compile(r"crates/rune/examples/([a-z0-9_]+\.rs)")
-    for doc, lines in load_docs():
+    docs = load_docs()
+    token_missing = []
+    for doc, lines in docs:
+        token_missing += check_tokens(token_tables, "\n".join(lines), str(doc.relative_to(SKILL_DIR)))
         for lineno, line in enumerate(lines, 1):
             loc = f"{doc.relative_to(SKILL_DIR)}:{lineno}"
             for name in ref.findall(line):
@@ -188,7 +280,10 @@ def main() -> int:
         print(f"MISSING {name}  <- {', '.join(locs[:3])}")
     for path, loc in bad_examples:
         print(f"BAD EXAMPLE PATH {path}  <- {loc}")
-    return 1 if (missing or bad_examples) else 0
+    for name, loc in token_missing:
+        print(f"MISSING TOKEN {name}  <- {loc}")
+    print(f"token paths: checked against source; missing: {len(token_missing)}")
+    return 1 if (missing or bad_examples or token_missing) else 0
 
 if __name__ == "__main__":
     raise SystemExit(main())

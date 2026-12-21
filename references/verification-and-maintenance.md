@@ -65,6 +65,12 @@ It runs:
    - **not found anywhere** → error; fix the skill.
    When the tree has `examples/`, it also checks referenced `examples/<name>` directories and
    `crates/rune-kit/examples/<file>.rs` / `crates/rune/examples/<file>.rs` files exist.
+   It also checks module-qualified token paths in the skill docs — `tok::`, `motion::`, `radius::`,
+   `type_::`, `space::`, `Spring::` — against the defining source (`rune-core/src/tok.rs`,
+   `rune-motion/src/tokens.rs`, `rune-motion/src/spring.rs`); a made-up sibling (e.g. `BOUNCY`
+   under `motion::` — it is `Spring::BOUNCY`) is an error.
+   `python3 scripts/check-api-names.py --app <file.rs>` runs the same token-path check against an
+   app source file without compiling — use it as a preflight before the first slow Rune build.
 2. `python3 <RUNE_ROOT>/scripts/gen-api-index.py --repo <RUNE_ROOT> --check` (main index; full
    checkout only)
 3. `python3 <RUNE_ROOT>/scripts/gen-api-index.py --repo <RUNE_ROOT> --kit --check` (kit index)

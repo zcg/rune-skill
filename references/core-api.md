@@ -282,8 +282,28 @@ Control only; `Mods::logo` is physical Super/Win/Cmd. Scripts use `"cmd": true` 
 
 ## Theme tokens
 
-`tok::theme(dark: bool) -> Theme` (`bg`, `text`, `text_secondary`, `card`, `knob`, `control_off`,
-`hover`, `press`, ...), `tok::accent(index, dark)`, `type_::{TITLE, BODY, LABEL, ...}`,
-`radius::{SM, ...}`, `motion::{SNAPPY, ...}`, `Theme::from_json`. For `rune-kit` themes use
-`rune_theme_opencode::kit(dark)` or `Kit::neutral(dark)` / `Kit::from_palette(PaletteSeed { bg, fg, accent })`
-— see `layout-and-styling.md`.
+`tok::theme(dark: bool) -> Theme` (`bg`, `card`, `card_border`, `text`, `text_secondary`,
+`separator`, `control_track`, `control_off`, `indicator`, `knob`, `hover`, `press`, `shadow`,
+`shadow_soft`, `edge`, `knob_shadow`), `tok::accent(i, dark)` where `i` indexes
+`tok::ACCENT_NAMES = ["blue", "purple", "pink", "orange", "green", "graphite"]`,
+`Theme::from_json`.
+
+**Closed token lists — copy these names exactly; never extrapolate a sibling.** Verified against
+source at the pinned rev; re-run `scripts/verify-skill.sh` after syncing upstream.
+
+| Path | Members | Source |
+| --- | --- | --- |
+| `type_::*` | `BODY` (13/400), `LABEL` (12/500), `SECTION` (11.5/600), `TITLE` (13/600), `MONO_CAPTION` (12/500) | `crates/rune-core/src/tok.rs` |
+| `radius::*` | `SM` 6, `MD` 8, `LG` 12 | same |
+| `space::*` | `S1` 4, `S2` 8, `S3` 12, `S6` 24 | same |
+| `motion::*` | `INSTANT`, `SNAP`, `SETTLE`, `REFLOW`, `GLIDE`, `MORPH`, `POP`, `DRIFT`, `CAMERA`, `LEAD`, the `*_EXIT` pairs (`SNAP_EXIT`, `SETTLE_EXIT`, `REFLOW_EXIT`, `GLIDE_EXIT`, `MORPH_EXIT`, `POP_EXIT`, `DRIFT_EXIT`, `INSTANT_EXIT`), aliases `SNAPPY`=`SNAP`, `QUICK`=`SNAP`, `DEFAULT`=`SETTLE`, `CALM`=`REFLOW`, `SMOOTH`=`GLIDE`, `PLAYFUL`=`POP`, `SLOW`=`DRIFT` | `crates/rune-motion/src/tokens.rs` (`pub use tokens as motion` in its `lib.rs`) |
+| `Spring::*` (associated consts — **not** in `motion::`) | `NONE`, `SMOOTH`, `SNAPPY`, `BOUNCY`, `DEFAULT`; custom `Spring::new(duration_secs, bounce)` (`Spring::new(0.5, 0.3)` ≈ `BOUNCY`) | `crates/rune-motion/src/spring.rs` |
+
+Names like `BOUNCY`, `GENTLE`, `DISPLAY` or `XL` are not members of those modules: the identifier
+you remember may live in another namespace (`Spring::BOUNCY`). Big text is
+`.font(TextStyle::new(px, weight))` — text nodes have no `.size(px)` (`El::size(w, h)` is a box
+size). Preflight an app file with `python3 <skill>/scripts/check-api-names.py --app src/main.rs`
+(checks `tok::`, `motion::`, `radius::`, `type_::`, `space::`, `Spring::` paths against source).
+
+For `rune-kit` themes use `rune_theme_opencode::kit(dark)` or `Kit::neutral(dark)` /
+`Kit::from_palette(PaletteSeed { bg, fg, accent })` — see `layout-and-styling.md`.

@@ -12,7 +12,10 @@ or use a local path. Prose docs can lag the code. Treat sources in this order:
 1. Rust source in `crates/**` (what compiles).
 2. Compiled examples in `examples/**`, `crates/rune-kit/examples/**`, `crates/rune/examples/**`.
 3. Generated indexes: `docs/api-index.md`, `docs/kit-api-index.md`.
-4. Prose docs: `crates/rune/README.md`, `examples/README.md`, `REACT.md`, `WEB.md`, `crates/rune-kit/README.md`, `crates/rune-cli/README.md`, `AGENTS.md`.
+4. Prose docs: `crates/rune/README.md`, `examples/README.md`, `REACT.md`, `WEB.md`,
+   `crates/rune-kit/README.md`, `crates/rune-cli/README.md`, `AGENTS.md` — **orientation only;
+   they can lag the code.** Never copy an API name or behavior claim from prose docs without
+   confirming it in source or a compiled example. If a doc/index disagrees with source, source wins.
 
 ## Before writing code
 
@@ -22,9 +25,14 @@ or use a local path. Prose docs can lag the code. Treat sources in this order:
 - Never guess builder methods. Grep `docs/api-index.md` / `docs/kit-api-index.md`, then confirm in
   `crates/rune-el/src/**`, `crates/rune-host/src/**`, `crates/rune-kit-core/src/**` when unsure.
   If index and source disagree, source wins.
-- Find the closest compiled example in `examples/README.md` (or `crates/rune-kit/examples/*.rs`),
-  read its `src/` and tests, and adapt it. Run it headlessly to confirm:
+- Find the closest compiled example by listing `examples/` and reading each example's
+  `src/main.rs` / `src/lib.rs` header (use `examples/README.md` only as a convenience map — it
+  can be incomplete), or `crates/rune-kit/examples/*.rs`. Read its `src/` and tests, and adapt
+  it. Run it headlessly to confirm:
   `cargo run -p <example> -- --snap target/x.png --scene <s>`, `cargo test -p <example>`.
+- Before trusting an identifier from a doc snippet, confirm it with `rg "fn <name>" crates/`
+  or the generated index; when a doc is stale, note it or fix it in a separate change per
+  `AGENTS.md` (do not edit docs just to make the skill pass).
 
 ## Core model (details in `crates/rune/README.md`)
 

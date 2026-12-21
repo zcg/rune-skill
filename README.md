@@ -100,6 +100,9 @@ references/
 scripts/
   check-api-names.py                  API-name and example-path checker (source-aware)
   verify-skill.sh                     runs all checks
+proposal/
+  official-skill.md                   design proposal for a thin official in-repo skill (issue #11075)
+  thin-SKILL.md                       draft of that thin official skill
 ```
 
 ## Staying up to date

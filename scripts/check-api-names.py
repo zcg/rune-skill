@@ -259,6 +259,26 @@ def main() -> int:
         else:
             missing.append((name, used[name]))
 
+    # Crate names: backticked `rune-*` names must be real workspace packages (or known aliases).
+    crate_allow = {"rune-ui", "rune-rs", "rune-gif", "rune-png"}
+    known_crates = set()
+    for manifest in list((root / "crates").glob("*/Cargo.toml")) + list((root / "themes").glob("*/Cargo.toml")):
+        try:
+            m = re.search(r'^name\s*=\s*"([A-Za-z0-9_-]+)"', manifest.read_text(encoding="utf-8", errors="replace"), re.M)
+        except OSError:
+            m = None
+        if m:
+            known_crates.add(m.group(1))
+    crate_re = re.compile(r"`(rune-[a-z0-9-]+)`")
+    bad_crates = []
+    if known_crates:
+        for doc, lines in docs:
+            for lineno, line in enumerate(lines, 1):
+                for name in crate_re.findall(line):
+                    if name in crate_allow or name in known_crates:
+                        continue
+                    bad_crates.append((name, f"{doc.relative_to(SKILL_DIR)}:{lineno}"))
+
     bad_examples = []
     have_examples = (root / "examples").is_dir()
     if have_examples:
@@ -282,8 +302,11 @@ def main() -> int:
         print(f"BAD EXAMPLE PATH {path}  <- {loc}")
     for name, loc in token_missing:
         print(f"MISSING TOKEN {name}  <- {loc}")
+    for name, loc in bad_crates:
+        print(f"BAD CRATE {name}  <- {loc}")
     print(f"token paths: checked against source; missing: {len(token_missing)}")
-    return 1 if (missing or bad_examples or token_missing) else 0
+    print(f"crate names: checked against workspace manifests; bad: {len(bad_crates)}")
+    return 1 if (missing or bad_examples or token_missing or bad_crates) else 0
 
 if __name__ == "__main__":
     raise SystemExit(main())

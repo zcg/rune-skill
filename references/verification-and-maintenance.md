@@ -18,6 +18,9 @@ the actual code. Treat sources in this order of trust:
   repo files (docs, source, examples) to maintain the skill, and do not create scratch repos or
   crates for verification — only read/run what is already there. Keep the user's local uncommitted
   changes untouched.
+- **Keep the official skill in sync.** `<RUNE_ROOT>/skills/rune/SKILL.md` is the official thin
+  in-repo skill; this community skill absorbs it. When it changes upstream, fold new guidance into
+  `SKILL.md` or the matching reference rather than keeping two divergent copies.
 - **Never commit machine-specific paths.** Resolve `<RUNE_ROOT>` at run time (see below). If the user
   gives you a local checkout path, you may save it in `local-repo.txt` in this skill's directory
   (gitignored, one path per line) so future sessions reuse it without asking.
@@ -65,6 +68,9 @@ It runs:
    - **not found anywhere** → error; fix the skill.
    When the tree has `examples/`, it also checks referenced `examples/<name>` directories and
    `crates/rune-kit/examples/<file>.rs` / `crates/rune/examples/<file>.rs` files exist.
+   It also checks backticked `rune-*` crate names against the workspace's `crates/*/Cargo.toml` and
+   `themes/*/Cargo.toml` package names (known non-crate aliases are allowlisted in the script), so
+   renamed/extracted crates surface as errors instead of stale prose.
    It also checks module-qualified token paths in the skill docs — `tok::`, `motion::`, `radius::`,
    `type_::`, `space::`, `Spring::` — against the defining source (`rune-core/src/tok.rs`,
    `rune-motion/src/tokens.rs`, `rune-motion/src/spring.rs`); a made-up sibling (e.g. `BOUNCY`
@@ -106,7 +112,8 @@ rely on source grep + examples until upstream refreshes it.
 1. Note current state: `git -C <RUNE_ROOT> log -1 --format='%h %ci %s'`.
 2. Run `scripts/verify-skill.sh`; fix any errors (source-confirmed names only).
 3. Skim what changed since the skill's "Last verified against" commit:
-   - `git -C <RUNE_ROOT> log <old>..HEAD --format='%h %ad %s' --date=short -- crates/rune-el crates/rune-host crates/rune-kit-core crates/rune/src/lib.rs docs examples`
+   - `git -C <RUNE_ROOT> log <old>..HEAD --format='%h %ad %s' --date=short -- crates/rune-el crates/rune-host crates/rune-runtime crates/rune-render-core crates/rune-kit-core crates/rune/src/lib.rs docs examples skills`
+   - `git -C <RUNE_ROOT> diff <old>..HEAD -- skills/` (official thin skill changes to absorb)
    - `git -C <RUNE_ROOT> diff --stat <old>..HEAD -- docs examples crates/rune/README.md crates/rune-kit/README.md`
    - `ls <RUNE_ROOT>/changelog/unreleased/` and read entries touching `El`, `Cx`, `Tx`, `App`,
      `AppSpec`, kit components, CLI, platforms.
@@ -114,6 +121,9 @@ rely on source grep + examples until upstream refreshes it.
      with `references/examples-catalog.md`; update the catalog and quick map.
 4. Check for renamed/removed APIs flagged by the checker or by `gen-api-index.py --check` failures;
    verify replacements in source, then update all skill files.
-5. Update the "Last verified against" line in `SKILL.md` (commit short hash + date).
+5. Update the "Last verified against" line in `SKILL.md` and the footer of `README.md` (commit short hash + date).
+   Remember to check `docs/api-index.md` name additions (not only removals): extract added
+   `El::/Cx::/Tx::/App::/AppSpec::` methods between the old rev and `HEAD` and fold the important
+   ones into `core-api.md` / `liquid-glass.md` / `rune-kit.md`.
 6. Keep `SKILL.md` under ~500 lines; push detail into `references/`; avoid duplicating long lists
    that already live in `examples-catalog.md` or the repo's generated indexes.

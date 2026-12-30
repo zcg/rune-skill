@@ -19,7 +19,16 @@ verify every API name against them, and check its work headlessly.
 - **Core API & layout** — `AppSpec`/`App`, `El`, `Cx`, `Tx`, state patterns, layout/alignment traps,
   theming, keyboard routing, accessibility.
 - **`rune-kit`** — `Kit` tokens, buttons/inputs/selects, dialogs/menus/toasts, table/tree/markdown/
-  diff/shell components, with verified usage patterns.
+  diff/shell components, plus newer `NodeGraph`, `Timeline`, `Sortable`, `MediaViewer`, `ZoomPan`,
+  `WheelPicker`, `Sheet`/`Drawer`, `SwipeRow`, `NumberPad`, with verified usage patterns.
+- **Lean builds & feature trimming** — `references/lean-builds-and-features.md`: `default-features =
+  false` recipes, `full-runtime` vs `flat-core`, per-feature stub behaviour, `rune-kit` feature
+  selection, release-lean profile, and runtime GPU/memory knobs.
+- **Liquid Glass & materials** — dedicated design + implementation guide (`references/liquid-glass.md`):
+  Apple-aligned rules (chrome-only, restraint, legibility, concentric corners, lighting, material
+  motion, accessibility) mapped onto Rune's three tiers: `El::system_material` (OS material),
+  `El::backdrop_blur(BackdropBlur)` (cross-platform frost), and `rune_fx::Fx::lens` (refractive
+  optics in a `Compositor` effect slot), with parameter recipes, performance switches and a review checklist.
 - **Headless testing** — `--snap`, `--tree`, `--script`, `--strip`, `--video`, `--trace`, scenes,
   `Runtime` tests, accessibility assertions.
 - **Recipes** — copy-paste patterns for common app tasks (keyed lists, controlled inputs, `Latest` +
@@ -75,6 +84,7 @@ The script checks:
   `docs/api-index.md` and, when missing there, against `fn` definitions in the Rust source;
 - that referenced `examples/<name>` directories and `crates/rune-kit/examples/*.rs` files exist
   (when the tree includes `examples/`);
+- that backticked `rune-*` crate names exist in the workspace manifests (`crates/*`, `themes/*`);
 - that `docs/api-index.md` and `docs/kit-api-index.md` are in sync with the source
   (`scripts/gen-api-index.py --check`, full checkouts only).
 
@@ -92,6 +102,8 @@ references/
   layout-and-styling.md               layout rules, alignment traps, theming
   rune-kit.md                         rune-kit components and conventions
   recipes.md                          copy-paste recipes for common app tasks
+  liquid-glass.md                     Liquid Glass design rules + three implementation tiers + checklist
+  lean-builds-and-features.md         feature trimming, default-features recipes, memory/build budgets
   examples-catalog.md                 map of every compiled example to what it teaches
   headless-and-testing.md             headless CLI, input scripts, Runtime tests, visual checks
   platforms-cli.md                    rune CLI, web/Android/iOS, hot reload, desktop, packaging
@@ -110,13 +122,16 @@ proposal/
 Rune is a moving target. To refresh this skill:
 
 1. `git -C <rune-checkout> fetch origin dev && git -C <rune-checkout> merge --ff-only origin/dev`
-2. `bash scripts/verify-skill.sh`
-3. Skim recent changes (`git log <last-verified>..HEAD -- crates/rune-el crates/rune-host crates/rune-kit-core docs examples`,
-   `changelog/unreleased/`, new/renamed examples) and update the affected references.
-4. Bump the "Last verified against" commit in `SKILL.md`.
+2. `bash scripts/verify-skill.sh` (API names, token paths, crate names, example paths, indexes)
+3. Skim recent changes (`git log <last-verified>..HEAD -- crates/rune-el crates/rune-host crates/rune-runtime docs examples skills`,
+   `changelog/unreleased/`, new/renamed examples, newly added `docs/api-index.md` methods) and
+   update the affected references. Diff `<RUNE_ROOT>/skills/rune/SKILL.md` (official thin skill) and
+   absorb anything new.
+4. Bump the "Last verified against" commit in `SKILL.md` and below.
 5. `git pull` in this repo (or open a PR) to share the update.
 
-Last verified against Rune `dev` @ `1b5291f316` (2026-12-21).
+Last verified against Rune `dev` @ `3917a51aec` (2026-12-30), including the official thin in-repo
+skill (`skills/rune/SKILL.md`) and the crate-extraction wave.
 
 ## License & disclaimer
 

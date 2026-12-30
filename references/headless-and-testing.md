@@ -35,6 +35,9 @@ Key details:
 - `--at SECS` advances the virtual clock; `--settle` steps until animations settle.
 - `--crop KEY` crops `--video`, `--out`, `--strip` to the element's laid-out rect at the first
   captured frame; pixels outside the window are transparent black.
+- **Subtree capture in apps:** `Tx::capture_el(key, |s, frame| ..)` / `Tx::capture_el_with(..)`
+  captures a keyed element synchronously (CPU or GPU path) without the headless CLI; frame hooks:
+  `App::on_frame_drawn`, `on_frame_encoded`, `on_frame_presented`, `on_frame_stage`.
 - `--script` replays a JSON array (or `{"events": [...]}`) of timestamped steps against the virtual
   clock. `--frames N --every K` dumps every K-th frame; `--strip out.png` tiles them into one image.
 - Recording extras (experimental, `FlagSpec::experimental`): `--stage-only`, `--seekable`,
@@ -63,6 +66,12 @@ Key details:
   `{"t": .., "focus_key": "body-editor"}` (focus directly without a pointer click).
 - **`type` sends characters to whatever currently has focus** — unlike pointer steps it does not
   focus a `"key"` target; a `"key"` field on `type` is ignored. Focus first with `tap`/`focus_key`.
+- **Waiting for elements (`wait_s`):** add `"wait_s": N` to any keyed step (`tap`, `move`, `wheel`,
+  `drag`, `scroll`, `focus_key`, `drag_files`/`drop_files`) to wait up to N seconds for that element
+  to mount before running the step; `{"t": 0.5, "type": "wait", "key": "later", "wait_s": 5.0}`
+  waits without sending input. Omitted `"type"` defaults to `tap`.
+- **Drag/drop scripts:** `drag_files` / `drop_files` steps feed OS file-drop flows (see
+  `examples/drop-files/scripts/drop.json`).
 - Modifier flags on `key`, `key-up`, `wheel`: `cmd` = cross-platform primary (Cmd on macOS/iOS, Ctrl
   on Linux/Windows; dispatches `Key::Command` for single-byte ASCII names), `ctrl` = physical
   Control only, `shift`, `alt`, `logo` = physical Super/Win/Cmd. On Linux/Windows use `"cmd": true`

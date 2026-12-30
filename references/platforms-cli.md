@@ -54,6 +54,16 @@ local checkout `cargo install --path <RUNE_ROOT>/crates/rune-cli`.
   `--bin-path`, `--scheme`, `--file-type`, `--resource`, `--usage`/`--mic`/`--camera`, `--dry-run`,
   `--json`; invokes native signing/notarization tools (`codesign`, `xcrun notarytool` + `stapler`,
   `hdiutil`, `makeappx`, `signtool`, `appimagetool`) from environment credentials.
+- `rune check --a11y [--base <rev>]` — scans Rust view sources for accessibility issues
+  (`unnamed-control`, `focus-role-mismatch`, `unnamed-image`, literal `label-in-name-mismatch`)
+  without building; suppress intentional sites with `// rune-a11y-allow(<rule>): <reason>`.
+- `rune preview` / `rune capture` / `rune replay` / `rune inspect` — offline story preview bundles,
+  privacy-safe `.runecap` diagnostic bundles (`inspect`/`diff`/`save`/`view`), fixture replay
+  validation, and live `--inspect-socket` control incl. stdio MCP (`inspect mcp`, `tree`, `a11y-audit`,
+  `action`, `input`, `snap`, `wait`, `clock`, `call`).
+- `rune split` / `rune strip-panics` — split an `--emit-relocs` wasm module into main/shared/cold
+  chunks (`--out-dir`, `--instrument`, `--profile`, `--keep`, ...) and strip panic formatting/source
+  paths from a named wasm module.
 - `rune --list` — built-ins + installed external `rune-<name>` commands discovered on `PATH`,
   `$CARGO_HOME/bin`, `~/.cargo/bin`. External subcommands get verbatim args/stdio/exit code, recursion
   guard `RUNE_EXTERNAL_DEPTH` (cap 16), and env: `RUNE_CLI`, `RUNE_CLI_VERSION`, `RUNE_CLI_REV`,
@@ -148,13 +158,19 @@ bin = "my-app"
   `WS_EX_NOACTIVATE` tool windows); update from any thread via `OverlayHandle`.
 - **Embedded hosts:** `LayerHost<S>` (`platform::embed`) renders directly into a caller-supplied Apple
   `CAMetalLayer`, Android `ANativeWindow`, or desktop window handle (`LayerHost::from_window_handle`).
-- **System materials:** `El::system_material` / `WindowBackdrop`; macOS `NSGlassEffectView` (macOS 26+)
-  or `NSVisualEffectView` synced via Core Animation transactions; Windows 11 Mica/Acrylic requires
-  `windows-system-material`; Wayland blur needs translucent/transparent fill.
+- **System materials:** `El::system_material` / `El::system_material_with(SystemMaterial, MaterialParams)` /
+  `App::window_backdrop(WindowBackdrop::{Mica, MicaAlt, Acrylic, Blur})`; macOS `NSGlassEffectView`
+  (macOS 26+) or `NSVisualEffectView` synced via Core Animation transactions, `SystemMaterial::Backdrop`
+  (macOS `CABackdropLayer` + `CAFilter` when built with `macos-backdrop`); Windows 11 Acrylic requires
+  `windows-system-material`; Wayland blur needs translucent/transparent fill. Full design guide:
+  `references/liquid-glass.md`.
 - **GPU/CPU startup:** `CpuFirst::Auto` paints frame 1 on `CpuPainter` on Windows/Linux/full-window web
   and hands over to GPU in background; stays on CPU at idle when only software adapters (WARP,
   lavapipe) exist; override with `RUNE_CPU_FIRST` / `App::cpu_first(CpuFirst::Off)`.
-  `App::prewarm_effects` compiles optional effect pipelines in background.
+  `App::prewarm_effects(PrewarmEffects::BACKDROP_BLUR | ..)` compiles optional effect pipelines in
+  background; `App::prewarm_shaders` does the same for shader variants; `App::capture_crashes` /
+  `App::on_crash` collect crash diagnostics; `App::on_screenshot` / `App::on_shake` expose the
+  corresponding host events; `App::windowless_at_login` starts hidden at login.
 - **Linux Wayland:** layer surfaces share one `wl_seat` and bind window seat devices lazily; layer
   surface geometry/viewport staged until buffer commit (recent fixes).
 - **macOS:** `MacWindowOptions` (color space, `accepts_first_mouse(false)`, `launcher_panel`,

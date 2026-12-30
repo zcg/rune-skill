@@ -75,7 +75,7 @@ row().h(38.0).child(el().px(2.0).child(slider_16pt.self_center()));
 
 Prefer `rune_kit::Slider::new("volume", value).fill().on_change(|s: &mut S, v: f32, _done: bool| s.volume = v).build(k)`.
 For a custom track whose knob follows laid-out width, split into three CSS Grid columns
-(`GridTrack::new(0.0, share)` is `minmax(0, share fr)`), scaling `frac` and `1.0 - frac` by `2.0`
+(`GridTrack::new(0.0, share)` is `minmax(0, share fr)`; `GridTrack::fr(share)` is `minmax(auto, share fr)`), scaling `frac` and `1.0 - frac` by `2.0`
 so CSS Grid distributes 100% of travel width under f32 rounding:
 
 ```rust
@@ -111,13 +111,29 @@ el().w_full().min_w(knob_d).h(hit_h).shrink()
   `REDUCED_FADE`.
 - **Renderer:** one instanced 128-byte uber-quad pipeline draws rounded/squircle rects, borders,
   analytic Gaussian shadows (`blur = 2σ`), Oklab gradients, vector paths (`Shape`, `Area`), images,
-  glyphs, with inline soft-edge clips. Hosts and `Offscreen` blend in sRGB by default;
-  `.srgb_blend(false)` opts into linear-light blending.
-- **Effects & backdrops:** `El::backdrop_blur` blurs in-window content behind an element;
-  `El::system_material(SystemMaterial::{Glass, Popover, Sidebar})` composes native macOS
-  `NSGlassEffectView`/`NSVisualEffectView`, Windows 11 Mica/Acrylic (`windows-system-material`), and
-  Wayland blur; `WindowBackdrop` configures whole-window OS material. Custom GPU passes (`rune-fx`,
-  `rune-light`, `examples/gpu-compute`) attach a `Compositor<S>`.
+  glyphs, with inline soft-edge clips. Windows composite in linear light by default;
+  `App::srgb_blend(true)` (or `Tx::set_srgb_blend(true)`) switches a window to sRGB (gamma-space)
+  blending like CSS / Core Animation.
+- **Effects & backdrops (see [`liquid-glass.md`](liquid-glass.md) for the full design guide):**
+  - **OS material:** `El::system_material(SystemMaterial::{Glass, Popover, Sidebar, Backdrop})` /
+    `system_material_with(material, MaterialParams)` composes native macOS `NSGlassEffectView` /
+    `NSVisualEffectView` / `CABackdropLayer`, Windows 11 Acrylic (`windows-system-material`), and
+    Wayland blur; `App::window_backdrop(WindowBackdrop::{Mica, MicaAlt, Acrylic, Blur})` sets a
+    whole-window backdrop; `App::max_native_materials` caps native views (default 4).
+  - **In-window frost:** `El::backdrop_blur(BackdropBlur::new(sigma).saturate(..).contrast(..).brightness(..))`
+    blurs Rune's own content behind the element; add translucent `.fill(..)`, a
+    `El::border_gradient` hairline rim, `El::shadow`, and `El::continuous_corners()`. Works the same
+    on every platform; skips blur under `Cx::system_reduced_transparency()`.
+  - **Refractive lens:** `rune_fx::Fx::lens(LensParams { .. })` on an `El::effect(mark).effect_backdrop(true)`
+    slot, drawn by a `Compositor<S>` (`App::compositor` / `App::effect_compositor`; see
+    `examples/lab`, `examples/showreel`); give the slot `El::effect_fallback(..)` for CPU/web.
+  - **Perf knobs & features:** `App::prewarm_effects(PrewarmEffects::BACKDROP_BLUR)`,
+    `App::backdrop_blur_batching(BackdropBlurBatching::{Exact, Auto, ElementBounds})`,
+    `App::blur_policy(BlurPolicy::{Always, Auto, Disabled})`. Compile-time: in-window blur/lens
+    need `rune` feature `layer-effects` (+ `uber-shaders`); system materials need `desktop-shell`
+    (Windows 11 Acrylic also `windows-system-material`; macOS tunable backdrop `macos-backdrop`).
+    See [`lean-builds-and-features.md`](lean-builds-and-features.md).
+  - Custom GPU passes (`rune-fx`, `rune-light`, `examples/gpu-compute`) attach a `Compositor<S>`.
 - **Text:** Parley shapes/wraps with a two-tier shape + line-break cache (width resizes re-break
   without reshaping). `FontSmoothing` defaults to `On` (CoreGraphics port) on macOS/Mac browsers and
   `WindfoilChromium` elsewhere; selectable via `App::font_smoothing` / `Tx::set_font_smoothing`.
@@ -134,7 +150,7 @@ let t = tok::theme(dark);                 // Theme tokens: bg, text, text_second
                                           // control_off, hover, press, ...
 let accent = tok::accent(0, dark);
 text("Title").font(type_::TITLE).color(t.text);
-el().fill(t.card).radius(radius::SM).border(1.0, t.border).motion(motion::SNAPPY)
+el().fill(t.card).radius(radius::SM).border(1.0, t.card_border).motion(motion::SNAPPY)
 ```
 
 `Theme::from_json` / `Theme::from_value` load custom themes; `rune_theme_opencode` provides

@@ -188,9 +188,11 @@ Override native chrome: `App::color_scheme(ColorScheme::Dark)` or `tx.set_color_
 
 ## 11. Windows, menus, tray, dialogs, notifications
 
-- Extra windows: `App::window::<T>(WindowSpec::new(key, title, size, init, view))`,
-  `App::shared_window(SharedWindowSpec::new(..))` (shared `S`), `Tx::open_shared_window(..)`,
-  `rune::open_window(..)`, or `rune::run_windows(..)` for multiple independent windows.
+- Extra windows: `App::window::<T>(WindowSpec::new(key, AppSpec::new(title, size, init, view)))`
+  (returns `(AppHandle<T>, WindowHandle)`; chain `.state(state)` / builders on the spec),
+  `App::shared_window(SharedWindowSpec::new(key, title, size, view))` (shared `S`),
+  `Tx::open_shared_window(..)`, `rune::open_window(..)`, or `rune::run_windows(..)` for multiple
+  independent windows.
 - Menus: `App::menu_item(MenuItem::about() / MenuItem::submenu(..) / MenuItem::with_action(..))`,
   `App::standard_menus()` (macOS), `Tx::popup_menu(menu, anchor, |s, picked, tx| ..)`.
 - Tray: `rune::Tray::new(TraySpec::new(id, title, icon).tooltip(..).menu(vec![TrayItem..]), |TrayEvent| ..)`
@@ -205,7 +207,7 @@ Override native chrome: `App::color_scheme(ColorScheme::Dark)` or `tx.set_color_
 - File drops: `.on_drop_files(|s: &mut S, paths: &[PathBuf], tx: &mut Tx| ..)`, `.accepts_drag(|s, paths| bool)`,
   `.on_drop_hover(..)`; app-level `App::on_file_drag`; see `examples/drop-files`.
 - Drag out: `.drag_out(|s| Some(DragItem::data(..)))` with `DragImage::hotspot(..)`; see `examples/drag-out`.
-- Clipboard: `Tx::copy(text)`, `Tx::copy_rich(ClipboardContent::plain(..).html(..))`, `Tx::copy_image(&image)`;
+- Clipboard: `Tx::copy(text)`, `Tx::copy_rich(ClipboardContent::new(text).with_html(html))`, `Tx::copy_image(&image)`;
   rich copy/paste and pills in `examples/rich-clipboard`.
 
 ## 13. Canvas, vector shapes, images
@@ -218,7 +220,32 @@ Override native chrome: `App::color_scheme(ColorScheme::Dark)` or `tx.set_color_
 - Custom GPU passes: `Compositor`, `El::effect`, `rune-fx`, `rune-light`; see `examples/gpu-compute`,
   `examples/cursed-settings`, `examples/lab`.
 
-## 14. Headless test in your app
+## 14. Liquid Glass chrome (toolbar / floating pill)
+
+```rust
+use rune::tok::type_;
+use rune::{BackdropBlur, Color, el, text};
+
+let glass = el()
+    .key("floating-bar")
+    .h(56.0).w_fit().px(20.0).gap(12.0).items_center()
+    .radius(28.0).continuous_corners()
+    .backdrop_blur(BackdropBlur::new(18.0).saturate(1.6).contrast(1.05))
+    .fill(Color::WHITE.alpha(0.14))                 // dark: Color::BLACK.alpha(0.35)
+    .border_gradient(1.0, Color::WHITE.alpha(0.35), Color::WHITE.alpha(0.08))
+    .shadow(8.0, 24.0, Color::BLACK.alpha(0.18))
+    .child(text("Today").font(type_::TITLE).color(Color::WHITE));
+```
+
+Rules of thumb: glass only on floating chrome, one glass surface per view, translucent fill (never
+opaque on `El::system_material`), lists/forms/body cards stay solid. For native macOS/Windows chrome use
+`El::system_material(SystemMaterial::Glass | Popover | Sidebar | Backdrop)`; for refracting lens
+optics use `rune_fx::Fx::lens(LensParams { .. })` in an `El::effect(mark).effect_backdrop(true)` slot
+with a `Compositor`. Full design rules, parameter tables, performance and review checklist:
+[`liquid-glass.md`](liquid-glass.md). Working references: `examples/frosted-bar`,
+`examples/glass-card`, `examples/lab` (Lens), `examples/showreel`.
+
+## 15. Headless test in your app
 
 ```rust
 #[cfg(test)]

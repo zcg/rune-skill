@@ -25,7 +25,9 @@ All commands below run from the repo root (`<RUNE_ROOT>`). Headless flags (`--sn
 | Freehand canvas, custom cursor, drag/pan, extra mouse buttons | `examples/sketch` | `src/main.rs` |
 | Background/tray app, windowless lifetime, overlay HUD | `examples/background` | `src/main.rs` |
 | Transparent always-on-top overlay, multi-window, `Live` cursor | `examples/overlay`, `examples/overlay-lab` | `src/main.rs` |
-| System materials / glass / backdrop blur | `examples/glass-card`, `examples/glass-panel`, `examples/frosted-bar` | `src/main.rs` |
+| Liquid Glass — system materials, frosted bar, refracting lens | `examples/glass-card`, `examples/glass-panel`, `examples/frosted-bar`, `examples/lab`, `examples/showreel` | `glass-card/src/main.rs`, `frosted-bar/src/main.rs`, `lab/src/gfx/scenes/layers.rs`, `showreel/src/scenes/tabs.rs`, `references/liquid-glass.md` |
+| Lottie / Bodymovin animation playback | `examples/lottie-lab` | `src/main.rs` (`LottieCache`, `LottieControl`, `lottie(..)`, `lottie_static`) |
+| App bar, pull-to-refresh, sortable list, timeline, node graph, media viewer | `examples/kit-gallery/src/stories/**` | `crates/rune-kit-core/src/{app_bar,pull_to_refresh,sortable,timeline,node_graph,media_viewer}/` |
 | Video/audio player, native video surfaces | `examples/video-player`, `examples/video-tiles` | `src/main.rs` |
 | Custom GPU effects/compositor (`rune-fx`, `rune-light`) | `examples/cursed-settings`, `examples/lab`, `examples/gpu-compute`, `examples/showreel` | `src/**` |
 | File drag-out, file drops, rich clipboard | `examples/drag-out`, `examples/drop-files`, `examples/rich-clipboard` | `src/main.rs`, `scripts/*.json` |
@@ -71,8 +73,8 @@ All commands below run from the repo root (`<RUNE_ROOT>`). Headless flags (`--sn
   `Transition`, `Pixels`, `ImageCache::rgba_into`, `SurfaceFit`). `cargo run -p matched -- --snap target/matched.png --scene one`.
 - **`odometer`** — `rune-kit::RollingText` odometers and right-aligned headers (`El::width_leads`,
   `El::ride_trailing`). `cargo run -p odometer -- --snap target/odometer.png`.
-- **`frosted-bar`** — long list under an in-window blurred bottom bar (`El::backdrop_blur`,
-  `El::scroll`, `El::on_scroll_offset`, `ScrollPos`, `ScrollSource`). `cargo run -p frosted-bar -- --snap target/frosted-bar.png --theme dark`.
+- **`frosted-bar`** — long list under an in-window blurred bottom bar (`El::backdrop_blur` with
+  `BackdropBlur` sigma/tint scenes; `El::scroll`, `El::on_scroll_offset`, `ScrollPos`, `ScrollSource`). `cargo run -p frosted-bar -- --snap target/frosted-bar.png --theme dark`.
 - **`motion-bento`** — 12-tile control center + seeded chaos stress wall, presentation-latency HUD;
   shared model crate `motion-bento-chaos` (`Live`, `memo`, `App::on_frame_encoded`,
   `App::on_frame_presented`). `cargo run -p motion-bento -- --snap target/motion-bento.png --at 1.0`.
@@ -115,9 +117,10 @@ All commands below run from the repo root (`<RUNE_ROOT>`). Headless flags (`--sn
 - **`overlay-lab`** — multi-display overlay pill, work-area readout, full-screen picker, native
   borderless window, capture-exclusion toggle. APIs: `App::overlay`, `Display::work_area`,
   `WindowsWindowOptions`, `WindowSpec::exclude_from_capture`, `OverlayOptions`. `cargo run -p overlay-lab -- --scene work-area --snap target/overlay-lab.png`.
-- **`glass-card`** / **`glass-panel`** — system materials (`Glass`, `Popover`, `Sidebar`), overlay
-  panels on macOS, cap-overflow fallback. APIs: `El::system_material`, `SystemMaterial`,
-  `App::max_native_materials`, `MacWindowOptions`, `OverlaySpec`, `RunOptions`. `cargo run -p glass-card -- --window card --scene overflow --tree target/glass-card.json`.
+- **`glass-card`** / **`glass-panel`** — system materials (`Glass`, `Popover`, `Sidebar`, `Backdrop`
+  with `MaterialParams`), `--overlay` springing pill, macOS non-activating overlay panels,
+  cap-overflow fallback. APIs: `El::system_material`, `El::system_material_with`, `SystemMaterial`,
+  `MaterialParams`, `App::max_native_materials`, `MacWindowOptions`, `OverlaySpec`, `RunOptions`. `cargo run -p glass-card -- --window card --scene overflow --tree target/glass-card.json`.
 
 ## Graphics, media, and compositing
 
@@ -136,12 +139,22 @@ All commands below run from the repo root (`<RUNE_ROOT>`). Headless flags (`--sn
   pipeline cache. APIs: `El::effect`, `Compositor`, `Renderer::draw_with`, `EffectSite`, `Frame::gpu_handle`.
   `cargo run -p gpu-compute -- --snap target/gpu-compute.png --scale 2`.
 - **`showreel`** — clock-driven showcase scenes for frame-exact `--video` captures. `cargo run -p showreel -- --scene deploy --snap target/showreel.png --at 1.0`.
-- **`lab`** — lighting/glass/effects sandbox with live knobs. `cargo run -p lab -- --scene lamp --snap target/lab.png`.
+- **`lab`** — lighting/glass/effects sandbox with live knobs (`--scene lamp|flashlight|gi|keys|godrays|glow|pulses|electric|fire|motion|lens|lens-frost|lens-veil|extras`)
+  including the interactive **Liquid glass** (`lens`) scene: drag the glass, click for a shockwave.
+  `cargo run -p lab -- --scene lamp --snap target/lab.png`; release play: `cargo build --release -p lab && ./target/release/lab`.
+
+- **`lottie-lab`** — Lottie (Bodymovin JSON) playback on the retained `VectorScene` pipeline: a live
+  `LottieControl` driven from `poll` with zero view rebuilds, beside the same animation frozen
+  through `lottie_static`; Lottie parsing/caching lives in `rune-vector`/`rune-image` (`Lottie`,
+  `LottieCache`, `LottieControl`, `lottie(..)`, `lottie_static(..)`), enabled via `rune`'s `json`
+  feature. `cargo run -p lottie-lab -- --snap target/lottie.png --at 1.2`.
 
 ## Components, scripting, web, and benchmarks
 
 - **`kit-gallery`** — every `rune-kit` component story (`--kit neutral|palette`, `--scene <story-id>`,
-  `--theme dark`). `cargo run -p kit-gallery -- --scene ui-button--variants --snap target/kit-gallery.png --theme dark --size 720x300`.
+  `--theme dark`), including newer `AppBar`, `PullToRefresh`, `Sortable`, `Timeline`, `NodeGraph`
+  (labels, read-only ports, box-zoom marquee), `ZoomPan`, `WheelPicker`, `MediaViewer`, `Sheet`,
+  `Drawer`, `SwipeRow`, `NumberPad`, `FindBar` families. `cargo run -p kit-gallery -- --scene ui-button--variants --snap target/kit-gallery.png --theme dark --size 720x300`.
 - **`psychoscript-panel`** — pure-Rust sandboxed JS (PsychoScript) UI script with live file watch,
   `ui.virtualList`, props showcase. APIs: `rune_psychoscript::{Script, Sources, ScriptOptions}`.
   `cargo run -p psychoscript-panel --bin psychoscript-panel -- --snap target/psychoscript-panel.png`.
@@ -192,3 +205,5 @@ Useful when debugging internals: `cache_pan_zoom.rs`, `canvas_input.rs`, `custom
 6. Recent changes to an example: `git log -p -- examples/<name>` (from `<RUNE_ROOT>`).
 7. Copy the smallest example that matches your need into your app, then strip it down. Do not
    copy repo-internal scripts into external apps; use `rune new` / `rune dev` / `rune bundle` instead.
+
+For glass/material work, read `references/liquid-glass.md` first; it maps Apple-grade design rules onto the three Rune tiers and names the exact compiled examples to copy from.

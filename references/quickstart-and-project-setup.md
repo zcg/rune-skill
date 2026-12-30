@@ -109,8 +109,14 @@ Rune line:
 
 ## Feature flags on the `rune` crate (summary)
 
-`default` enables the full stack (a11y, desktop shell, headless/devtools, text-full, metal backend,
-web/Windows media, image codecs, virtual list, etc.). Most apps just use default features.
+`default` enables the full stack (`a11y-tree`, `accessibility`, `animated`/`animated-icons`,
+`app-drag`, `cpu-boot`, `css-grid`, `desktop-shell`, `devtools`, `dx12-backend`, `eager-scroll-cull`,
+`embedded-fonts`, `full-runtime`, `headless`, `icons`, `json`, `jspi`, `layer-effects`,
+`macos-media`/`macos-standard-menus`, `media`, `metal-backend`, `partial-damage`, `pdf-preview`,
+image codecs (`png`/`jpeg`/`gif`/`webp`/`bmp`/`ico`/`svg`/`svg-raster`), `retained-paint`,
+`retained-region`, `spellcheck`/`hunspell`, `terminal-grid`, `text-edit`/`text-selection`,
+`text-full`, `uber-shaders`, `virtual-list`, `windows-media`, `wayland-*`, `web-browser`/`web-video`,
+`x11`, ...). Most apps just use default features.
 
 Lean / opt-in features worth knowing (full comments in `crates/rune/Cargo.toml`):
 
@@ -137,9 +143,23 @@ Lean / opt-in features worth knowing (full comments in `crates/rune/Cargo.toml`)
 | `windows-system-material`, `macos-standard-menus`, `macos-media`, `windows-media` | Platform-specific extras; default on where applicable |
 | `frame-profile` | Phase clocks + `RUNE_FRAME_LOG` without implying tooling |
 | `alloc-sites` | Heap dumps include GPU allocations (measurement builds) |
+| `retained-region` | Isolated `RetainedRegion` subtree splicing; default on, omit for lean builds |
+| `eager-scroll-cull` | Offscreen-row deferred layout/shaping in eager scroll lists; default on |
+| `layer-effects`, `uber-shaders` | GPU layer effects and shared uber-shader pipeline (default on) |
+| `direct-metal`, `direct-dx12`, `direct-vulkan`, `macos-backdrop` | First-party direct GPU backends / macOS tunable backdrop (`SystemMaterial::Backdrop`) |
+| `kde-blur`, `wayland-hdr10` | Wayland KDE blur fallback / HDR10 surfaces |
+| `terminal-grid`, `text-edit`, `text-selection`, `virtual-list`, `app-drag`, `css-grid` | Feature areas split out of the old core (default on) |
+| `svg`, `svg-raster`, `svg-text`, `pdf-preview`, `avif`, `jxl`, `exr`, `heif`, `webm` | Vector/image/media format support (opt out individually for lean builds) |
+| `animated`, `animated-icons`, `icons`, `icc`, `a11y-tree` | Animated app icons, icon sets, ICC colour, accessibility tree export |
+| `media`, `audio-decode`, `native-surface`, `macos-media`, `windows-media`, `web-video` | Video/audio surface and backend features |
+| `speech`, `spellcheck`, `hunspell`, `split` | Speech, spellcheck backends, wasm split macro (check `crates/rune/Cargo.toml` for the full current list) |
 
-Example lean app (`examples/hello-400k`): `default-features = false` + `text-system` + direct GPU
-backend, no `core::fmt`/`headless`; build with `scripts/build-release-lean.sh -p hello-400k`.
+Example lean app (`examples/hello-400k`): `default-features = false` + `text-system-core` + a
+per-target direct GPU backend (`direct-dx12`/`direct-metal`/`direct-vulkan`) + `flat-core`, no
+`core::fmt`/`headless`; build with `scripts/build-release-lean.sh -p hello-400k`.
 
 Example release app with headless flags: add `features = ["tooling"]` (or `["hot"]`, which implies
 devtools/tooling chain).
+
+For full trimming guidance (what each feature costs, which APIs become stubs, `rune-kit` feature
+selection, lean build profile and runtime memory knobs) see [`lean-builds-and-features.md`](lean-builds-and-features.md).

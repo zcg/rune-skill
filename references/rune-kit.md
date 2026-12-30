@@ -10,7 +10,9 @@
 ```toml
 [dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "<dev sha>" }
-rune-kit = { git = "https://github.com/anomalyco/rune", rev = "<same sha>" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "<same sha>", features = ["markdown"] }
+# ^ default features are `syntax` + `studio`; `markdown` (and `mermaid`, `math`, `media-viewer`, ...)
+#   are opt-in. Drop `default-features = false` to trim unused studio widgets (see lean-builds-and-features.md).
 rune-theme-opencode = { git = "https://github.com/anomalyco/rune", rev = "<same sha>" }
 ```
 
@@ -139,7 +141,7 @@ Menu::new("menu-basic")
     .build(k, &mut layer);
 
 // Tooltip (builds into layer, returns trigger) and Toast.
-Tooltip::new("tip").trigger(rune::text("Hover me")).text("Tooltip Text").open(s.tip_open).build(k, &mut layer);
+Tooltip::new("tip").trigger(rune::text("Hover me")).text(k, "Tooltip Text").open(s.tip_open).build(k, &mut layer);
 let toast = Toast::new("saved", "Saved").description("All changes stored").build(k);
 layer.push(ToastRegion::new().toast(toast).build(k));
 ```
@@ -147,7 +149,9 @@ layer.push(ToastRegion::new().toast(toast).build(k));
 - `Dialog` extras: `.width(400.0)`, `.fit()`, `.click_outside(bool)`, `.close_button(bool)`,
   `.close_disabled(bool)`, `.focus_return("trigger-key")`, `.body_padded(bool)`, `.body_scrollable(bool)`,
   `.header(bool)`, `.header_action(el)`, `.footer(el)`; `Dialog::alert(key, title)` for alert dialogs.
-- `Popover` / `HoverCard` / `Tooltip` support `.label(..)`, `.description(..)`, `.open(bool)`, `.on_close(..)`;
+- `Popover`: `.title(..)`, `.label(..)`, `.description(..)`, `.open(bool)`, `.on_close(..)`, `.trigger(..)`, `.child(..)`.
+  `HoverCard`: `.label(..)`, `.open(bool)`, `.on_escape(..)`, `.trigger(..)`, `.child(..)`.
+  `Tooltip`: `.text(k, ..)` / `.label(..)` / `.child(..)`, `.open(bool)`, `.on_escape(..)` (no `.description`/`.on_close`);
   `HoverCard` takes `.child(el)` (see `examples/kit-gallery/src/stories/overlays.rs`).
 - `Menu` extras: `.standard()`, `.compact()`, checkbox/radio items, submenus (`on_submenu`), rich items;
   see `examples/kit-gallery/src/stories/overlays/menus.rs` and `field_menu.rs`.
@@ -170,7 +174,7 @@ layer.push(ToastRegion::new().toast(toast).build(k));
 
 ## Data-heavy components
 
-- **Markdown** (feature `markdown`; `syntax` default on `rune-kit`; `mermaid`/`math` opt-in):
+- **Markdown** (feature `markdown` — **not** in `rune-kit`'s default `syntax`+`studio`; enable `features = ["markdown"]`; `mermaid`/`math` imply it):
   ```rust
   Markdown::new("# Hello\n\nSome *markdown*")
       .selectable(true)
@@ -195,6 +199,40 @@ layer.push(ToastRegion::new().toast(toast).build(k));
   Copy from `crates/rune-kit/examples/tree.rs` and `examples/kit-gallery/src/stories/icons.rs`.
 - **CodeEditor** (feature `code-editor`): `CodeEditor::new(&edit).build(k)` (see `examples/kit-gallery`).
 - **Sidebar / Shell** examples: `crates/rune-kit/examples/shell.rs`.
+
+## Newer component families (2026-12)
+
+- **`Timeline`** (`rune_kit::timeline`/`Timeline`): virtualized event/trace timeline with drag
+  transactions, hit testing, keyboard actions, and labels (`TimelinePhase`, `TimelineEffect`).
+- **`NodeGraph`** (`rune_kit::node_graph`): virtualized node/port/edge canvas with
+  `connection_validator`, zoom-to-rect and box-zoom marquee, read-only passive ports +
+  `show_ports`, panning on read-only nodes, RTL-unmirrored absolute layers, and localizable
+  accessibility labels (`NodeGraphLabel::*`). Feature `node-graph`.
+- **`ZoomPan`** / `Canvas` / `ImageZoom` / `Stage` / `Subtitles`: pan/zoom viewport helpers and
+  subtitle overlays (`zoom-pan`; `media-viewer` depends on it).
+- **`MediaViewer`** (feature `media-viewer`): image/video viewer with zoom, scrub, and keyboard
+  actions (`ViewerMode`, `MediaViewerPhase`).
+- **`WheelPicker`** (feature `wheel-picker`): inertial wheel picker (`WheelPhase`, `WheelMode`,
+  `WheelRole`).
+- **`NumberPad`** (feature `number-pad`): on-screen numeric keypad (`PadActionPlacement`,
+  `PadAppearance`, `PadKey`).
+- **`SwipeRow`** (feature `swipe-row`): swipe-to-reveal row actions with haptics (`SwipeActionTone`,
+  `SwipeSide`, `SwipePhase`).
+- **`Sheet` / `Drawer`** (overlays): detented sheet with desktop presentation and drag-to-dismiss
+  (`SheetDetent`, `SheetPhase`, `SheetPresentation`); edge-attached drawer
+  (`Drawer::attach_edge_swipe`).
+- **`FindBar` / search primitives**: in-view find bar (`FindBarStatusPlacement`,
+  `FindBarAppearance`, `search` helpers).
+- **Data/list refinements:** `TableBleed` (`EndFirst`/`Symmetric`), `TableShrink::Optimal`,
+  `ColumnResizeMode`, frozen/virtual columns; `TreeGridKeyAction`; `Sortable` (feature `sortable`,
+  drag-to-reorder with announcements, `SortableAxis`, `SortablePhase`, `SortableEffect`).
+- **Behavior primitives in `rune-headless`:** `AppBarConfig`/`AppBarMode`/`AppBarEvent` (pinned,
+  enter-always, collapse-to-pinned-row), `PullToRefreshConfig`/`PullToRefreshPhase`/`PullToRefreshEffect`,
+  `sortable`, `grip`, `dock`, `zoom_pan`, `node_graph` — reuse these for custom chrome instead of
+  reimplementing gesture state.
+- **Text/markdown extras:** `DiffLabel::MoreContextMayBeAvailable`, `DiffNumbers::{Both,New}`,
+  `ListMarker::{Disc,Circle,Square}`, `TextStep::{Block,Cell,Head,Item,Row}`, `AlertKind::*`
+  (GitHub-style alerts), `SubtitleOverlay`/`SubtitleOverlayStyle`.
 
 ## Looking up a component or debugging kit styling
 

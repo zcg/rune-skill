@@ -52,6 +52,8 @@
   - `text-edit` / `text-selection` off → `TextEdit`, undo, IME composition compile as minimal
     stubs / selection is a no-op. Keep them for any editable UI.
   - `accessibility` / `a11y-tree` off → OS screen-reader bridges omitted / tree actions stubbed.
+  - `pay` off (default) → `Tx::pay` / `rune::pay::{available, available_for}` are unavailable
+    (returns `false`); enable `pay` for token-only iOS PassKit / Android Play Services payment sheets.
   - `headless` / `devtools` / `tooling` off → snapshots/HTML export/playground/headless CLI flags
     become stubs. **Release builds that need `--snap/--tree/--script` must enable `tooling`.**
   - `dx12-backend` off on Windows → no native DX12 GPU rendering; enable `dx12-backend` or

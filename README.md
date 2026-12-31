@@ -83,7 +83,8 @@ The script checks:
 - every `El::`, `Cx::`, `Tx::`, `App::`, `AppSpec::` name in `SKILL.md` / `references/*.md` against
   `docs/api-index.md` and, when missing there, against `fn` definitions in the Rust source;
 - that referenced `examples/<name>` directories and `crates/rune-kit/examples/*.rs` files exist
-  (when the tree includes `examples/`);
+  (when the tree includes `examples/`) and, in a git checkout, that each referenced example is
+  **tracked by git** (so a local-only example cannot leak into the skill);
 - that backticked `rune-*` crate names exist in the workspace manifests (`crates/*`, `themes/*`);
 - that `docs/api-index.md` and `docs/kit-api-index.md` are in sync with the source
   (`scripts/gen-api-index.py --check`, full checkouts only).
@@ -130,7 +131,7 @@ Rune is a moving target. To refresh this skill:
 4. Bump the "Last verified against" commit in `SKILL.md` and below.
 5. `git pull` in this repo (or open a PR) to share the update.
 
-Last verified against Rune `dev` @ `3917a51aec` (2026-12-30), including the official thin in-repo
+Last verified against Rune `dev` @ `59ff82f1ed` (2026-12-31), including the official thin in-repo
 skill (`skills/rune/SKILL.md`) and the crate-extraction wave.
 
 ## License & disclaimer

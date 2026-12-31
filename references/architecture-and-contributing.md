@@ -218,7 +218,7 @@ decode jobs, media pipelines, `prewarm_gpu`, `App::prewarm_shaders`, and
   rect/coalesce`, `El::effect_fallback`, `El::effect_applies_opacity`; `El::blur_mask`,
   `El::clip_path`, `El::render_effect`.
 - **New surfaces/APIs:** Lottie/Bodymovin playback (`LottieCache`, `LottieControl`, `lottie(..)`,
-  `lottie_static(..)`) with `examples/lottie-lab`; subtree captures (`Tx::capture_el*`,
+  `lottie_static(..)`); subtree captures (`Tx::capture_el*`,
   `Tx::capture_el_with`), frame capture; drag-in/drop offers (`Tx::drag_in`, `El::on_drop_offer`,
   `El::preview_drop_uris`); find/copy links (`Tx::find_links`, `Tx::copy_find`, `Tx::read_find`,
   `Runtime::links`); clipboard format tokens (`Tx::copy_formats_with_token`, `read_clipboard_format_with`);
@@ -254,4 +254,4 @@ decode jobs, media pipelines, `prewarm_gpu`, `App::prewarm_shaders`, and
 | Memory invariants | `docs/memory.md` |
 | Direction / milestones | `PLAN.md`, `research/` |
 | Changelog | `changelog/unreleased/`, `CHANGELOG.md` |
-| Examples to copy | `examples/README.md` -> `hello`, `todo`, `settings`, `react-port`, `kit-gallery`, `live-values`, `shapes`, `overlay`, `web-hello`, `web-split`, `video-player`, `lab`, `frosted-bar`, `lottie-lab` |
+| Examples to copy | `examples/README.md` -> `hello`, `todo`, `settings`, `react-port`, `kit-gallery`, `live-values`, `shapes`, `overlay`, `web-hello`, `web-split`, `video-player`, `lab`, `frosted-bar` |

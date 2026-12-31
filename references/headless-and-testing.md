@@ -33,6 +33,9 @@ Key details:
 
 - `--scene NAME` runs the matching `AppSpec.scenes` mutator on initial state.
 - `--at SECS` advances the virtual clock; `--settle` steps until animations settle.
+- `--tree` element JSON includes optional `effectiveFill` (resolved fill hex before element opacity)
+  and `outline` (`{ color, width, offset }` in logical points for the active visible focus ring or
+  `El::outline`), omitted when absent.
 - `--crop KEY` crops `--video`, `--out`, `--strip` to the element's laid-out rect at the first
   captured frame; pixels outside the window are transparent black.
 - **Subtree capture in apps:** `Tx::capture_el(key, |s, frame| ..)` / `Tx::capture_el_with(..)`
@@ -134,7 +137,9 @@ Useful `Runtime<S>` methods (confirm in `crates/rune-runtime/src/runtime/api/` o
 `presented(key) -> Option<[f32; 4]>` (painted rect), `update(|s, tx| ..)`, `state`,
 `accessibility_json()`, `a11y_json()`, `accessibility_action(key, action)`, `help_regions()`,
 `duplicate_keys()`, `stale_memo_reuses()`, `verify_memos(MemoVerifyMode::STRICT)`,
-`strict_keys(true)`, `set_paint_keep_strict(true)`, `notify_clock_change()`.
+`strict_keys(true)`, `set_paint_keep_strict(true)`, `notify_clock_change()`,
+`auth_session()`, `resolve_auth_session(AuthResult)`, `payment()`, `resolve_payment(PaymentResult)`
+(headless answers for `Tx::open_auth*` / `Tx::pay`).
 `App::headless_runtime(size, env)` skips `on_ready` by default; `headless_runtime_with_on_ready`
 runs it after frame 1. CLI `--realtime` does the same.
 

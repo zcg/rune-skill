@@ -17,7 +17,8 @@ RUNE_ROOT resolution order (first existing match wins):
 Source of truth is the checkout's Rust source + docs/api-index.md (generated from source). Names
 missing from the index are searched in source as `fn <name>`: found -> warning (stale index /
 macro-generated, verify in source); not found anywhere -> error. Referenced example paths are
-checked for existence when the examples directories are present.
+checked for existence when the examples directories are present, and in a git checkout they must
+also be tracked by git (a local-only example is an error).
 
 Module-qualified token paths (`tok::`, `motion::`, `radius::`, `type_::`, `space::`, `Spring::`) are
 checked against the defining source: `crates/rune-core/src/tok.rs` (closed token modules),
@@ -28,6 +29,7 @@ first Rune build.
 """
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -158,6 +160,25 @@ def check_tokens(tables: dict[str, set[str]], text: str, label: str):
                 bad.append((f"{module}::{name}", f"{label}:{lineno}"))
     return bad
 
+def git_tracked_examples(root: Path) -> set:
+    """Example directory names tracked by git in the checkout; empty when not a git repo."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "examples"],
+            capture_output=True, text=True, timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    if out.returncode != 0:
+        return set()
+    dirs = set()
+    for line in out.stdout.splitlines():
+        parts = line.split("/")
+        if len(parts) >= 2 and parts[0] == "examples" and parts[1]:
+            dirs.add(parts[1])
+    return dirs
+
+
 def main() -> int:
     raw = sys.argv[1:]
     print_root = "--print-root" in raw
@@ -281,10 +302,13 @@ def main() -> int:
 
     bad_examples = []
     have_examples = (root / "examples").is_dir()
+    tracked_examples = git_tracked_examples(root) if have_examples else set()
     if have_examples:
         for name, loc in sorted(example_dirs):
             if not (root / "examples" / name).is_dir():
                 bad_examples.append((f"examples/{name}", loc))
+            elif tracked_examples and name not in tracked_examples:
+                bad_examples.append((f"examples/{name} (not tracked by git; local-only)", loc))
     for name, loc in sorted(kit_examples):
         if not (root / "crates" / "rune-kit" / "examples" / name).is_file():
             bad_examples.append((f"crates/rune-kit/examples/{name}", loc))

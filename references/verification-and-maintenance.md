@@ -67,7 +67,9 @@ It runs:
      likely real — confirm signature in source);
    - **not found anywhere** → error; fix the skill.
    When the tree has `examples/`, it also checks referenced `examples/<name>` directories and
-   `crates/rune-kit/examples/<file>.rs` / `crates/rune/examples/<file>.rs` files exist.
+   `crates/rune-kit/examples/<file>.rs` / `crates/rune/examples/<file>.rs` files exist. In a git
+   checkout each referenced `examples/<name>` must also be tracked by git — a local-only untracked
+   example directory is reported as `BAD EXAMPLE PATH ... (not tracked by git; local-only)`.
    It also checks backticked `rune-*` crate names against the workspace's `crates/*/Cargo.toml` and
    `themes/*/Cargo.toml` package names (known non-crate aliases are allowlisted in the script), so
    renamed/extracted crates surface as errors instead of stale prose.

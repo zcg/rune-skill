@@ -14,7 +14,7 @@ description: "Use when building, debugging, testing, reviewing, or designing a U
 > use a local path). Prose docs — and even generated indexes — can lag source. **Never trust
 > memorized APIs: verify the current source and compiled examples, then check your work headlessly.**
 >
-> **Last verified against:** `dev` @ `3917a51aec` (2026-12-30). This skill is a map, not the
+> **Last verified against:** `dev` @ `59ff82f1ed` (2026-12-31). This skill is a map, not the
 > territory. See `references/verification-and-maintenance.md`; re-run `scripts/verify-skill.sh`
 > after upstream moves.
 
@@ -175,7 +175,7 @@ cargo test                                                     # headless Runtim
 | App shell (sidebar/split/toolbar), table, tree, diff, editor | `crates/rune-kit/examples/{shell,table,tree,diff,rich_editor}.rs` |
 | Liquid Glass: system materials, frosted bars, refracting lens | `examples/glass-card`, `examples/frosted-bar`, `examples/lab` (Lens), `examples/showreel` (`scenes/tabs.rs`) |
 | Custom GPU effects / compositor (`rune-fx`, `rune-light`) | `examples/lab`, `examples/showreel`, `examples/cursed-settings`, `examples/gpu-compute` |
-| Lottie animation playback | `examples/lottie-lab` (`LottieCache`, `LottieControl`, `lottie(..)`) |
+| Lottie animation playback (no upstream example) | `crates/rune-el/src/el/visuals/lottie.rs` (`lottie(..)`, `lottie_static`), `crates/rune-vector/src/lottie/control.rs` (`LottieControl`), `crates/rune/src/runtime/hooks_tests.rs` |
 | 60-120 Hz live values without commits | `examples/live-values/src/main.rs` |
 | Windows, tray, menus, dialogs, notifications | `examples/electron-port/src/{main,desktop}.rs`, `examples/launcher` |
 | Drag/drop/clipboard, canvas/shapes, web, overlays | `examples/{drop-files,drag-out,rich-clipboard,shapes,sketch,web-hello,overlay}` |
@@ -199,7 +199,7 @@ More (all examples, `rune-kit` examples, low-level probes, exact headless comman
 | Text input | `TextEdit` field in `S`, `text_input(&s.field, style).on_edit(\|s\| &mut s.field)` |
 | Styling | Builder methods: `.fill()`, `.radius()`, `.border()`, `.padding()`, `.gap()`, `.hover_fill()`, `.press_fill()` |
 | Materials & effects | OS material `El::system_material(..)`; in-window frost `El::backdrop_blur(..)`; refractive lens `rune_fx::Fx::lens(..)` in an `El::effect(..)` slot via `Compositor`; see `references/liquid-glass.md` |
-| Vector / Lottie | `canvas(..)`, `Shape`, `Path::from_svg`; `lottie(&control)`, `LottieCache`/`LottieControl` (`examples/lottie-lab`) |
+| Vector / Lottie | `canvas(..)`, `Shape`, `Path::from_svg`; `lottie(&control)`, `LottieCache`/`LottieControl` (`crates/rune-el/src/el/visuals/lottie.rs`, `crates/rune-vector/src/lottie/control.rs`) |
 | Theme | `tok::theme(dark)`, `tok::accent(i, dark)`, `type_::{TITLE,BODY,LABEL}`, `radius::*`, `motion::*` |
 | Components | `rune-kit` (`Button`, `Switch`, `Select`, `TextInput`, `Dialog`, `Menu`, `Tree`, `Table`, `DiffView`; `Markdown` behind feature `markdown`; `NodeGraph`/`Timeline`/`Table`/`MediaViewer` behind their named features — trim with `default-features = false`, see `references/lean-builds-and-features.md`) |
 | Headless tests | `Runtime::new(state, view, size, env)`, `rt.frame(dt)`, `rt.click("key")`, `rt.key(..)`, `rt.accessibility_json()` |
@@ -265,6 +265,14 @@ More (all examples, `rune-kit` examples, low-level probes, exact headless comman
     (`App::prewarm_effects(PrewarmEffects::BACKDROP_BLUR)`), scope backdrop blur to chrome rather
     than the whole window, keep custom `Compositor` `animating()` false when settled, and never
     animate blur/lens parameters by rebuilding `view` — animate live values or `presence`.
+18. **No file I/O in the frame loop.** Keep reads, writes, and `stat` calls off the UI thread during
+    frames, input, and animation — do slow work in `App::on_ready` or `rune::task::spawn` and hand
+    results back with `Latest<T>` + `poll` or `AppHandle::update_if`.
+19. **Idle windows draw nothing.** Stop requesting frames once motion and polling finish (`poll`
+    returns `false`, `Compositor::animating()` is `false`); a window that keeps requesting frames
+    stays awake and drains battery.
+20. **Model multi-phase interaction with `rune::machine`.** Prefer an `enum` phase + step function
+    and `Tx::wake_at` timers over clusters of booleans and timestamps.
 
 ## `rune-kit` in 10 lines
 

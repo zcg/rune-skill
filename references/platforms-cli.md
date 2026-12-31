@@ -127,6 +127,9 @@ bin = "my-app"
   `ANativeWindow` via JNI; IME via `InputConnection`, a11y via `AccessibilityNodeProvider`/TalkBack,
   haptics via `UIFeedbackGenerator`-equivalent, notifications via `rune-notify` (`NotificationManager`).
 - Vulkan command-buffer submit/present runs on a worker thread on Android.
+- `pay` feature (default-off): `Tx::pay` drives Google Pay reflectively via
+  `com.google.android.gms:play-services-wallet` (or a custom `RuneView.onPayment`), no bundled Play
+  Services AARs; `Tx::open_auth*` launches Chrome Custom Tabs.
 
 ## iOS (`IOS.md`)
 
@@ -137,12 +140,15 @@ bin = "my-app"
   Info.plist `CFBundleIdentifier`), `scripts/ios-lib` (staticlib target name via `cargo metadata`).
 - Apple Simulator: sampled textures use private storage mode (`#10608`); native Metal ships
   precompiled `.metallib` (refresh with `scripts/precompile-metal-shaders.sh` after WGSL edits).
+- `pay` feature (default-off): links `PassKit.framework` and presents `PKPaymentAuthorizationController`;
+  `Tx::open_auth*` uses `ASWebAuthenticationSession`; `Tx::open_in_app_browser` uses `SFSafariViewController`.
 
 ## Desktop OS integration
 
 - **Multi-window & lifetime:** `App::window`, `rune::open_window`, `rune::run_windows`;
   `App::shared_window` / `Tx::open_shared_window` / `AppHandle::open_shared_window(SharedWindowSpec<S>)`
-  for secondary windows over shared state `S` with automatic cross-window dirty/wake sync;
+  for secondary windows over shared state `S` with automatic cross-window dirty/wake sync
+  (`SharedWindowSpec::keep_app_alive` keeps the app and peer windows alive when the primary closes);
   `App::keep_running` / `windowless` for tray/background apps; `rune::single_instance`;
   `App::on_open_url` (deep links), `App::on_open_files` (document opens).
 - **Menus/tray/dialogs:** native menu bars (`App::menu_item(MenuItem<S>)`, `App::standard_menus()`, `MenuItem::{about, submenu, with_action}`),
@@ -172,7 +178,8 @@ bin = "my-app"
   `App::on_crash` collect crash diagnostics; `App::on_screenshot` / `App::on_shake` expose the
   corresponding host events; `App::windowless_at_login` starts hidden at login.
 - **Linux Wayland:** layer surfaces share one `wl_seat` and bind window seat devices lazily; layer
-  surface geometry/viewport staged until buffer commit (recent fixes).
+  surface geometry/viewport staged until buffer commit (recent fixes); windows and layer-shell bind
+  `zwp_tablet_manager_v2` so stylus proximity/motion/tip/barrel buttons/wheel arrive as pointer input.
 - **macOS:** `MacWindowOptions` (color space, `accepts_first_mouse(false)`, `launcher_panel`,
   `title_from_file`, `show_title`), `Tx::set_represented_file`, `Tx::set_document_edited`,
   `App::on_close_request` / `on_quit_request` (`CloseResponse`/`QuitResponse`), `color_scheme`,

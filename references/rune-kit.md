@@ -148,7 +148,8 @@ layer.push(ToastRegion::new().toast(toast).build(k));
 
 - `Dialog` extras: `.width(400.0)`, `.fit()`, `.click_outside(bool)`, `.close_button(bool)`,
   `.close_disabled(bool)`, `.focus_return("trigger-key")`, `.body_padded(bool)`, `.body_scrollable(bool)`,
-  `.header(bool)`, `.header_action(el)`, `.footer(el)`; `Dialog::alert(key, title)` for alert dialogs.
+  `.body_scroll_edge_fade(f32)` (opt-in edge fade + matching scroll margin on the built-in scrollable
+  body), `.header(bool)`, `.header_action(el)`, `.footer(el)`; `Dialog::alert(key, title)` for alert dialogs.
 - `Popover`: `.title(..)`, `.label(..)`, `.description(..)`, `.open(bool)`, `.on_close(..)`, `.trigger(..)`, `.child(..)`.
   `HoverCard`: `.label(..)`, `.open(bool)`, `.on_escape(..)`, `.trigger(..)`, `.child(..)`.
   `Tooltip`: `.text(k, ..)` / `.label(..)` / `.child(..)`, `.open(bool)`, `.on_escape(..)` (no `.description`/`.on_close`);

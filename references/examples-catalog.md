@@ -10,6 +10,10 @@ All commands below run from the repo root (`<RUNE_ROOT>`). Headless flags (`--sn
 `--script`, `--strip`, `--video`, `--trace`, `--scene`) work on every `rune::run` / `App::run` /
 `rune::run_windows` binary in debug builds; see `headless-and-testing.md`.
 
+No upstream example covers Lottie playback; use `crates/rune-el/src/el/visuals/lottie.rs`
+(`lottie(..)`, `lottie_static(..)`), `crates/rune-vector/src/lottie/control.rs` (`LottieControl`),
+and the runtime test in `crates/rune/src/runtime/hooks_tests.rs`.
+
 ## Quick map: need -> copy from
 
 | Need | Start from | Source to read |
@@ -26,7 +30,6 @@ All commands below run from the repo root (`<RUNE_ROOT>`). Headless flags (`--sn
 | Background/tray app, windowless lifetime, overlay HUD | `examples/background` | `src/main.rs` |
 | Transparent always-on-top overlay, multi-window, `Live` cursor | `examples/overlay`, `examples/overlay-lab` | `src/main.rs` |
 | Liquid Glass — system materials, frosted bar, refracting lens | `examples/glass-card`, `examples/glass-panel`, `examples/frosted-bar`, `examples/lab`, `examples/showreel` | `glass-card/src/main.rs`, `frosted-bar/src/main.rs`, `lab/src/gfx/scenes/layers.rs`, `showreel/src/scenes/tabs.rs`, `references/liquid-glass.md` |
-| Lottie / Bodymovin animation playback | `examples/lottie-lab` | `src/main.rs` (`LottieCache`, `LottieControl`, `lottie(..)`, `lottie_static`) |
 | App bar, pull-to-refresh, sortable list, timeline, node graph, media viewer | `examples/kit-gallery/src/stories/**` | `crates/rune-kit-core/src/{app_bar,pull_to_refresh,sortable,timeline,node_graph,media_viewer}/` |
 | Video/audio player, native video surfaces | `examples/video-player`, `examples/video-tiles` | `src/main.rs` |
 | Custom GPU effects/compositor (`rune-fx`, `rune-light`) | `examples/cursed-settings`, `examples/lab`, `examples/gpu-compute`, `examples/showreel` | `src/**` |
@@ -142,12 +145,6 @@ All commands below run from the repo root (`<RUNE_ROOT>`). Headless flags (`--sn
 - **`lab`** — lighting/glass/effects sandbox with live knobs (`--scene lamp|flashlight|gi|keys|godrays|glow|pulses|electric|fire|motion|lens|lens-frost|lens-veil|extras`)
   including the interactive **Liquid glass** (`lens`) scene: drag the glass, click for a shockwave.
   `cargo run -p lab -- --scene lamp --snap target/lab.png`; release play: `cargo build --release -p lab && ./target/release/lab`.
-
-- **`lottie-lab`** — Lottie (Bodymovin JSON) playback on the retained `VectorScene` pipeline: a live
-  `LottieControl` driven from `poll` with zero view rebuilds, beside the same animation frozen
-  through `lottie_static`; Lottie parsing/caching lives in `rune-vector`/`rune-image` (`Lottie`,
-  `LottieCache`, `LottieControl`, `lottie(..)`, `lottie_static(..)`), enabled via `rune`'s `json`
-  feature. `cargo run -p lottie-lab -- --snap target/lottie.png --at 1.2`.
 
 ## Components, scripting, web, and benchmarks
 

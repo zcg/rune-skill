@@ -44,8 +44,9 @@ field is breaking upstream. Use builder methods instead. Extensible configs (`Wi
   `on_frame_presented`, `on_frame_stage`, `on_panic`, `on_crash`, `on_shake`, `on_screenshot`,
   `on_input_source_change`, `on_transient_parent_lost`, `dev_state(save, restore)`.
 - **Windows/hosts:** `rune::run_windows(...)` + `WindowSpec`, `App::window::<T>(spec)`,
-  `App::shared_window(SharedWindowSpec<S>)` (secondary window over the same state `S`),
-  `App::overlay(OverlaySpec<T>, state)`, `App::windowless()`, `App::windowless_at_login`,
+  `App::shared_window(SharedWindowSpec<S>)` (secondary window over the same state `S`;
+  `SharedWindowSpec::keep_app_alive` keeps the app and peers alive after the primary closes),
+  `App::overlay(OverlaySpec<T>, state)`, `App::windowless()`, `App::windowless_at_login`, `App::transparent(true)`,
   `App::keep_running()`, `rune::single_instance(id)`, `App::global_shortcut(accel, handler)`,
   `App::global_shortcut_hold`, `App::global_double_press`, `App::compositor(..)` /
   `App::effect_compositor(..)` (custom GPU passes, e.g. `rune-fx` lens), `App::with_gpu`.
@@ -196,7 +197,12 @@ for fades (`Cx::is_reduced_motion()`).
   `tx.popup_menu(menu, anchor, |s, picked, tx| ..)`, `tx.open_url(url)`, `tx.open_path(path)`,
   `tx.reveal_path(path)`, `tx.haptic(Haptic)`, `tx.announce(text, LiveRegion)`,
   `tx.text_focused()`, `tx.key_inferred()`, `tx.clock()`, `tx.press_in(..)`, `tx.point_in(..)`,
-  `tx.in_window(..)`, `tx.start_drag_out(..)`.
+  `tx.in_window(..)`, `tx.start_drag_out(..)`, `tx.open_url_redacted(url)` / `tx.open_url_then(url, |s, r, tx| ..)`
+  for sensitive URLs, `tx.open_auth(url, callback_scheme, |s, result, tx| ..)` /
+  `tx.open_auth_with(AuthSessionOptions, ..)` (`AuthResult::{Done, Cancelled, Failed}`) and
+  `tx.open_in_app_browser(url)` for in-app auth/browsing, and `tx.pay(PaymentRequest, |s, result, tx| ..)`
+  for token-only platform payment sheets (`rune::pay::{available, available_for}`, default-off `pay`
+  feature; iOS PassKit / Android Play Services).
 - `tx.live_only()` example: a drag handler updating `Live<f32>` camera values avoids re-running `view`.
 
 ## State patterns
@@ -298,7 +304,7 @@ updates RGBA buffers without a view commit, `canvas(Shape::new().stroke_svg(..))
 draw vectors, `Fx::lens` / `rune-fx` layers draw through `El::effect(mark)` + a `Compositor`
 (`App::compositor`, `App::effect_compositor`; see `references/liquid-glass.md` for the three glass
 tiers), and `El::backdrop_blur` / `El::system_material` handle frosted surfaces natively. Lottie:
-`LottieCache`/`LottieControl` + `lottie(&control)` / `lottie_static(..)` (see `examples/lottie-lab`).
+`LottieCache`/`LottieControl` + `lottie(&control)` / `lottie_static(..)` (`crates/rune-el/src/el/visuals/lottie.rs`, `crates/rune-vector/src/lottie/control.rs`; runtime test in `crates/rune/src/runtime/hooks_tests.rs`).
 Video/audio: `rune_media_av::{Player, Thumbnails, Recorder, AudioOutput}`, `NativeSurface`,
 `ByteFrame`, `SurfaceFit`. Subtree capture: `Tx::capture_el(key, |s, frame| ..)`. File dialogs/drag-
 drop/clipboard/tray/menus are on `App`, `Tx`, and `El` (see `examples/README.md`).
